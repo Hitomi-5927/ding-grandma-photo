@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>丁家大姑娘的岁月集</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #F3F5F4;
+      --border-soft: #DCE3E1;
+      --ink-main: #2D3539;
+      --ink-muted: #68757C;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(199, 217, 228, 0.42), transparent 42%),
+        radial-gradient(circle at 85% 25%, rgba(203, 222, 212, 0.42), transparent 44%),
+        radial-gradient(circle at 50% 90%, rgba(220, 224, 226, 0.45), transparent 50%);
+      background-attachment: fixed;
+      color: var(--ink-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-cn {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+    }
+
+    #sphereStage {
+      position: relative;
+      width: 100%;
+      height: 440px;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      #sphereStage {
+        height: 510px;
+      }
+    }
+
+    #sphereStage:active {
+      cursor: grabbing;
+    }
+
+    .sphere-node {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform-origin: center center;
+      will-change: transform, opacity;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .sphere-node:hover {
+      box-shadow: 0 12px 28px rgba(74, 98, 114, 0.22);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD4D2;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-[#D5E4ED] selection:text-[#2D3539]">
+
+  <!-- 1. 静态口令验证页 -->
+  <section id="gateView" class="min-h-screen flex items-center justify-center px-4 py-10 fade-in">
+    <div class="w-full max-w-md bg-white/90 backdrop-blur border border-[#DCE3E1] rounded-3xl shadow-sm p-7 sm:p-9 text-center">
+      <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-gradient-to-br from-[#DCE8EF] via-[#E4EFE9] to-[#EAECEB] text-[#5B7C92] flex items-center justify-center shadow-inner">
+        <i data-lucide="orbit" class="w-8 h-8"></i>
+      </div>
+      <h1 class="font-serif-cn text-2xl sm:text-3xl font-semibold tracking-wide text-[#2D3539] mb-2">
+        丁家大姑娘的岁月集
+      </h1>
+      <p class="text-sm sm:text-base text-[#68757C] leading-relaxed mb-7">
+        仅限受邀亲友访问<br />轻轻拨动回忆，把照片与温暖小事留在这里
+      </p>
+
+      <form id="passcodeForm" class="space-y-4 text-left">
+        <div>
+          <label for="passcodeInput" class="block text-sm font-medium text-[#4F5C63] mb-1.5">
+            请输入家庭口令
+          </label>
+          <input
+            id="passcodeInput"
+            type="password"
+            autocomplete="off"
+            placeholder="输入一次口令，下次打开自动记住"
+            class="w-full px-4 py-3.5 text-base rounded-2xl border border-[#D4DEDC] bg-[#F8FAFA] focus:outline-none focus:ring-2 focus:ring-[#6F91A8]/30 focus:border-[#6F91A8] transition"
+          />
+          <p id="passcodeError" class="hidden mt-2 text-sm text-[#C26A63] flex items-center gap-1">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <span id="passcodeErrorText">口令不太对，请再核对一下哦</span>
+          </p>
+        </div>
+        <button
+          id="passcodeSubmitBtn"
+          type="submit"
+          class="w-full py-3.5 rounded-2xl bg-[#6F91A8] hover:bg-[#5B7C92] active:scale-[0.99] text-white text-base font-medium shadow-sm transition disabled:opacity-60"
+        >
+          进入岁月集
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. 主站视图 -->
+  <main id="mainView" class="hidden pb-28 fade-in">
+    <header class="bg-white/85 backdrop-blur border-b border-[#E0E6E4] sticky top-0 z-20">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#DCE8EF] to-[#E2EFE8] text-[#5B7C92] flex items-center justify-center shrink-0">
+            <i data-lucide="orbit" class="w-5 h-5"></i>
+          </div>
+          <div class="truncate">
+            <h1 class="font-serif-cn text-lg sm:text-xl font-semibold text-[#2D3539] leading-tight truncate">
+              丁家大姑娘的岁月集
+            </h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="exportBackupBtn" type="button" class="hidden items-center gap-1 px-3 py-1.5 rounded-xl border border-[#D4DEDC] bg-white hover:bg-[#EEF3F2] text-xs sm:text-sm text-[#4F5C63] transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">导出文字备份</span>
+          </button>
+          <button id="logoutBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm text-[#68757C] hover:bg-[#EEF2F1] transition" title="退出或切换口令">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">切换口令</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 模式切换栏 -->
+    <section class="max-w-5xl mx-auto px-4 pt-5 pb-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex p-1 rounded-2xl bg-white/90 border border-[#DCE3E1] shadow-[0_2px_8px_rgba(45,53,57,0.03)]">
+          <button id="modeSphereBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-[#6F91A8] text-white shadow-sm transition">
+            <i data-lucide="globe" class="w-4 h-4"></i>
+            <span>回忆球</span>
+          </button>
+          <button id="modeTimelineBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            <span>时光序列</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs sm:text-sm text-[#68757C]">
+          <span>共 <strong id="totalCount" class="text-[#2D3539]">0</strong> 段回忆</span>
+          <span class="text-[#CBD4D2]">|</span>
+          <span><strong id="photoCount" class="text-[#2D3539]">0</strong> 张照片</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模式 A：3D 可拨动回忆球 -->
+    <section id="sphereSection" class="max-w-5xl mx-auto px-3 sm:px-4 pt-1">
+      <div class="bg-white/70 backdrop-blur border border-[#DCE3E1] rounded-3xl shadow-[0_4px_24px_rgba(91,124,146,0.06)] overflow-hidden">
+        <div id="sphereStage"></div>
+
+        <div class="px-4 py-3.5 bg-white/80 border-t border-[#E6ECEA] flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs sm:text-sm text-[#68757C] flex items-center gap-1.5">
+            <i data-lucide="hand" class="w-4 h-4 text-[#6F91A8] shrink-0"></i>
+            <span>滑动可自由拨动回忆球，点击任意照片查看故事与留言</span>
+          </p>
+          <button id="shuffleSphereBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E7F0EC] hover:bg-[#D8E7E0] text-[#476356] text-xs sm:text-sm font-medium transition">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>随机重排</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模式 B：时光序列 -->
+    <section id="timelineSection" class="hidden max-w-4xl mx-auto px-4 pt-2 space-y-4">
+      <div class="bg-white/90 border border-[#DCE3E1] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <label for="yearFilterSelect" class="text-sm text-[#5A676E] font-medium">按年份看：</label>
+          <select id="yearFilterSelect" class="px-3 py-1.5 rounded-xl border border-[#D4DEDC] bg-[#F8FAFA] text-sm text-[#2D3539] focus:outline-none focus:border-[#6F91A8]">
+            <option value="all">全部年份</option>
+          </select>
+        </div>
+
+        <div class="inline-flex p-1 rounded-xl bg-[#EEF2F1] border border-[#DCE3E1]">
+          <button id="sortAscBtn" type="button" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-medium bg-white text-[#2D3539] shadow-xs transition">
+            从早到晚
+          </button>
+          <button id="sortDescBtn" type="button" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition">
+            从晚到早
+          </button>
+        </div>
+      </div>
+
+      <div id="timelineContainer" class="space-y-6"></div>
+    </section>
+
+    <!-- 底部悬浮上传按钮 -->
+    <div class="fixed bottom-5 left-0 right-0 z-30 flex justify-center pointer-events-none px-4">
+      <button
+        id="openUploadBtn"
+        type="button"
+        class="pointer-events-auto inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#6F91A8] hover:bg-[#5B7C92] active:scale-[0.98] text-white text-base font-medium shadow-lg shadow-[#6F91A8]/30 transition"
+      >
+        <i data-lucide="image-plus" class="w-5 h-5"></i>
+        <span>上传照片 / 写段回忆</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- 3. 故事详情弹窗 -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-[#2D3539]/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5">
+    <div class="bg-white w-full max-w-2xl max-h-[92vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col fade-in">
+      <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#E6ECEA] bg-[#FAFBFB]">
+        <div class="flex items-center gap-2 text-sm text-[#5A676E] min-w-0">
+          <span id="detailYear" class="px-2.5 py-0.5 rounded-full bg-[#E6EFF4] text-[#4F6E82] font-medium shrink-0"></span>
+          <span id="detailAuthor" class="truncate"></span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="prevMemoryBtn" type="button" class="p-1.5 rounded-full hover:bg-[#E8EEEC] text-[#5A676E] transition" title="上一条">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <button id="nextMemoryBtn" type="button" class="p-1.5 rounded-full hover:bg-[#E8EEEC] text-[#5A676E] transition" title="下一条">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+          <button id="closeDetailBtn" type="button" class="p-1.5 ml-1 rounded-full hover:bg-[#E8EEEC] text-[#5A676E] transition" aria-label="关闭">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto flex-1">
+        <div id="detailImageWrap" class="bg-[#EEF2F1] flex flex-col items-center justify-center relative">
+          <img id="detailImg" src="" alt="回忆照片" class="max-h-[48vh] w-auto max-w-full object-contain" />
+        </div>
+
+        <div class="px-5 py-3 bg-[#F6F8F7] border-b border-[#E6ECEA] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="downloadPhotoBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7E9F90] hover:bg-[#69897A] text-white text-sm font-medium transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>下载高清照片</span>
+            </button>
+            <span id="wechatTip" class="text-[11px] sm:text-xs text-[#7B888F]">微信内如无法直接保存，长按上方图片或新打开的原图即可存相册</span>
+          </div>
+
+          <div id="adminDetailActions" class="hidden items-center gap-1.5">
+            <button id="askDeleteBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#E8C9C6] bg-white hover:bg-[#FDF4F3] text-[#B85C54] text-xs sm:text-sm transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>删除</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="px-5 sm:px-6 pt-5 pb-4">
+          <p id="detailStory" class="text-base sm:text-[17px] text-[#2D3539] leading-relaxed whitespace-pre-line"></p>
+          <p id="detailEmptyStory" class="hidden text-sm text-[#87949B] italic">上传人暂未填写文字故事，欢迎在下方留言补充这段回忆。</p>
+          <div class="mt-3 text-xs text-[#87949B]" id="detailMeta"></div>
+        </div>
+
+        <!-- 亲友留言区 -->
+        <div class="px-5 sm:px-6 pt-4 pb-6 bg-[#FAFBFB] border-t border-[#E6ECEA]">
+          <div class="flex items-center gap-1.5 mb-3">
+            <i data-lucide="message-circle-heart" class="w-4 h-4 text-[#6F91A8]"></i>
+            <h3 class="text-sm font-semibold text-[#3C474D]">亲友留言（<span id="commentCount">0</span>）</h3>
+          </div>
+
+          <div id="commentsList" class="space-y-2.5 mb-4"></div>
+
+          <form id="commentForm" class="space-y-2.5 bg-white p-3.5 rounded-2xl border border-[#DCE3E1]">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="commentAuthorInput" type="text" required placeholder="你的名字（如：小舅）" class="px-3 py-2 text-sm rounded-xl border border-[#D4DEDC] bg-[#F8FAFA] focus:outline-none focus:border-[#6F91A8]" />
+              <input id="commentTextInput" type="text" required placeholder="写一句补充或想说的话……" class="sm:col-span-2 px-3 py-2 text-sm rounded-xl border border-[#D4DEDC] bg-[#F8FAFA] focus:outline-none focus:border-[#6F91A8]" />
+            </div>
+            <div id="commentEmojiPicker" class="hidden flex-wrap gap-1.5 p-2 rounded-xl bg-[#F6F8F7] border border-[#E4EAE8]"></div>
+            <div class="flex items-center justify-between gap-2">
+              <button id="toggleCommentEmojiBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm text-[#5A676E] hover:bg-[#EEF2F1] transition">
+                <span>😊</span>
+                <span>表情</span>
+              </button>
+              <button id="commentSubmitBtn" type="submit" class="px-4 py-1.5 rounded-xl bg-[#6F91A8] hover:bg-[#5B7C92] text-white text-sm font-medium transition disabled:opacity-60">
+                发送留言
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 上传弹窗 -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-[#2D3539]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#E6ECEA]">
+        <h2 class="font-serif-cn text-xl font-semibold text-[#2D3539]">上传照片 / 写段回忆</h2>
+        <button id="closeUploadBtn" type="button" class="p-1.5 rounded-full hover:bg-[#EEF2F1] text-[#68757C] transition" aria-label="关闭">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="memoryForm" class="overflow-y-auto p-5 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-[#4F5C63] mb-1.5">选择照片（手机点此打开相册，电脑打开文件夹）</label>
+          <label for="photoFileInput" class="block cursor-pointer border-2 border-dashed border-[#CED9D6] hover:border-[#6F91A8] rounded-2xl p-4 text-center bg-[#F8FAFA] transition">
+            <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
+            <div id="uploadPlaceholder" class="py-3">
+              <i data-lucide="camera" class="w-8 h-8 mx-auto text-[#6F91A8] mb-2"></i>
+              <p class="text-sm sm:text-base font-medium text-[#2D3539]">点这里选择照片</p>
+              <p class="text-xs text-[#7B888F] mt-1">自动压缩展示图供快速浏览，同时保留高清原图供大家下载</p>
+            </div>
+            <div id="uploadPreviewWrap" class="hidden">
+              <img id="uploadPreviewImg" src="" alt="预览" class="max-h-48 mx-auto rounded-xl object-contain mb-2" />
+              <p id="compressionStatus" class="text-xs text-[#476356] bg-[#E7F0EC] inline-block px-3 py-1 rounded-full"></p>
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="authorInput" class="block text-sm font-medium text-[#4F5C63] mb-1">你的名字 <span class="text-[#C26A63]">*</span></label>
+            <input id="authorInput" type="text" required placeholder="请输入你的名字（如：大姨、外孙）" class="w-full px-3.5 py-2.5 text-base rounded-xl border border-[#D4DEDC] bg-[#F8FAFA] focus:outline-none focus:border-[#6F91A8]" />
+          </div>
+          <div>
+            <label for="yearInput" class="block text-sm font-medium text-[#4F5C63] mb-1">拍摄年份（选填，不记得可留空）</label>
+            <input id="yearInput" type="text" placeholder="例如：1996年" class="w-full px-3.5 py-2.5 text-base rounded-xl border border-[#D4DEDC] bg-[#F8FAFA] focus:outline-none focus:border-[#6F91A8]" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="storyInput" class="block text-sm font-medium text-[#4F5C63]">想写下来的小故事（选填）</label>
+            <button id="toggleStoryEmojiBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs text-[#5A676E] hover:bg-[#EEF2F1] transition">
+              <span>😊</span>
+              <span>插入表情</span>
+            </button>
+          </div>
+          <div id="storyEmojiPicker" class="hidden flex-wrap gap-1.5 p-2 mb-2 rounded-xl bg-[#F6F8F7] border border-[#E4EAE8]"></div>
+          <textarea id="storyInput" rows="4" placeholder="可以写几句关于这张照片的小事；如果只想传照片，这里也可以留空……" class="w-full px-3.5 py-2.5 text-base rounded-xl border border-[#D4DEDC] bg-[#F8FAFA] focus:outline-none focus:border-[#6F91A8] leading-relaxed"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button id="cancelUploadBtn" type="button" class="px-4 py-2.5 rounded-xl border border-[#D4DEDC] text-[#5A676E] text-sm font-medium hover:bg-[#EEF2F1] transition">
+            取消
+          </button>
+          <button id="submitMemoryBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-[#6F91A8] hover:bg-[#5B7C92] text-white text-base font-medium shadow-sm transition disabled:opacity-60">
+            发布到岁月集
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 删除确认弹窗 -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-[60] bg-[#2D3539]/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl fade-in">
+      <h3 class="font-serif-cn text-lg font-semibold text-[#2D3539] mb-2">确定删除这条回忆吗？</h3>
+      <p class="text-sm text-[#68757C] mb-5">删除后这条照片和留言将永久移除，无法恢复。</p>
+      <div class="flex justify-end gap-2.5">
+        <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-xl border border-[#D4DEDC] text-sm text-[#5A676E] hover:bg-[#EEF2F1]">再留着</button>
+        <button id="confirmDeleteBtn" type="button" class="px-4 py-2 rounded-xl bg-[#C26A63] hover:bg-[#A8564F] text-white text-sm font-medium">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 提示条 Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full bg-[#3B464C] text-[#F3F6F5] text-sm shadow-lg fade-in"></div>
+
+  <script>
+    const TEXT_CARD_THEMES = [
+      { bg: '#E6EFF4', border: '#C9DCE7', text: '#3F5A6B' },
+      { bg: '#E7F0EC', border: '#C9DFD4', text: '#425E51' },
+      { bg: '#ECEFEA', border: '#D4DBD6', text: '#4D5954' }
+    ];
+
+    const WARM_EMOJIS = ['🌼', '🌿', '🌸', '🍂', '☀️', '🌙', '✨', '🤍', '💛', '🫶', '🙏', '🕯️', '☕', '🍵', '🥟', '🏡', '📸', '💌', '🧣', '😊', '🥹', '💭', '🎀', '🍀'];
+
+    const state = {
+      passcode: '',
+      role: null,
+      mode: 'sphere',
+      yearFilter: 'all',
+      sortOrder: 'asc',
+      memories: [],
+      activeDetailId: null,
+      pendingPhoto: null, // { displayBlob, originalFile, previewUrl }
+      sphereItems: [],
+      rotX: -0.18,
+      rotY: 0.4,
+      velX: 0,
+      velY: 0.0022,
+      isDragging: false,
+      lastPointerX: 0,
+      lastPointerY: 0,
+      dragMoved: 0,
+      rafId: null
+    };
+
+    function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function safeRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function formatKb(kb) {
+      return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function processImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('读取照片失败'));
+        reader.onload = (e) => {
+          const previewUrl = e.target.result;
+          const originalSizeKb = Math.max(1, Math.round(file.size / 1024));
+          const img = new Image();
+          img.onerror = () => reject(new Error('图片格式不支持'));
+          img.onload = () => {
+            const maxW = 1080;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob((displayBlob) => {
+              if (!displayBlob) {
+                reject(new Error('图片处理失败'));
+                return;
+              }
+              const displaySizeKb = Math.max(1, Math.round(displayBlob.size / 1024));
+              resolve({ displayBlob, originalFile: file, previewUrl, displaySizeKb, originalSizeKb });
+            }, 'image/jpeg', 0.82);
+          };
+          img.src = previewUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (state.passcode) headers.set('X-Passcode', state.passcode);
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        leaveToGate();
+        throw new Error('口令已失效，请重新输入');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '请求失败，请稍后再试');
+      return data;
+    }
+
+    // ============== 3D 回忆球 ==============
+    function buildSphereNodes(shuffle) {
+      const stage = document.getElementById('sphereStage');
+      stage.innerHTML = '';
+
+      if (state.memories.length === 0) {
+        stage.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center px-6 text-center text-[#68757C]">
+            <i data-lucide="sparkles" class="w-8 h-8 text-[#6F91A8] mb-3"></i>
+            <p class="text-base font-medium text-[#2D3539] mb-1">岁月集还是空的</p>
+            <p class="text-sm">点下方“上传照片 / 写段回忆”，放上第一张外婆的照片吧</p>
+          </div>
+        `;
+        if (window.lucide) window.lucide.createIcons();
+        state.sphereItems = [];
+        return;
+      }
+
+      let list = [...state.memories];
+      if (shuffle) {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+      }
+      list = list.slice(0, 24);
+
+      const n = list.length;
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      state.sphereItems = [];
+
+      list.forEach((m, idx) => {
+        const y = n === 1 ? 0 : 1 - (idx / (n - 1)) * 2;
+        const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = goldenAngle * idx;
+        const x = Math.cos(theta) * radiusAtY;
+        const z = Math.sin(theta) * radiusAtY;
+
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'sphere-node rounded-2xl overflow-hidden text-left focus:outline-none';
+        el.setAttribute('data-id', m.id);
+
+        if (m.displayUrl) {
+          el.style.width = window.innerWidth < 640 ? '118px' : '142px';
+          el.innerHTML = `
+            <div class="bg-white p-1.5 rounded-2xl border border-[#DCE3E1] shadow-md">
+              <div class="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#E8EEEC]">
+                <img src="${m.displayUrl}" alt="回忆照片" draggable="false" class="w-full h-full object-cover pointer-events-none" />
+              </div>
+              <div class="pt-1.5 px-1 flex items-center justify-between gap-1 text-[11px] text-[#5A676E]">
+                <span class="truncate font-medium">${escapeHtml(m.year || '岁月未注')}</span>
+                <span class="truncate text-[#849299]">${escapeHtml(m.author)}</span>
+              </div>
+            </div>
+          `;
+        } else {
+          const theme = TEXT_CARD_THEMES[idx % TEXT_CARD_THEMES.length];
+          el.style.width = window.innerWidth < 640 ? '122px' : '146px';
+          el.innerHTML = `
+            <div style="background:${theme.bg}; border-color:${theme.border}; color:${theme.text};" class="p-3 rounded-2xl border shadow-md">
+              <div class="text-[11px] opacity-80 mb-1 flex items-center justify-between">
+                <span>${escapeHtml(m.year || '岁月未注')}</span>
+                <span>${escapeHtml(m.author)}</span>
+              </div>
+              <p class="text-xs leading-snug line-clamp-3 font-medium">${escapeHtml(m.story || '一段温暖回忆')}</p>
+            </div>
+          `;
+        }
+
+        el.addEventListener('click', () => {
+          if (state.dragMoved < 8) openDetail(m.id);
+        });
+
+        stage.appendChild(el);
+        state.sphereItems.push({ el, x, y, z });
+      });
+
+      renderSphereFrame();
+    }
+
+    function renderSphereFrame() {
+      const stage = document.getElementById('sphereStage');
+      if (!stage || state.mode !== 'sphere' || state.sphereItems.length === 0) return;
+
+      const w = stage.clientWidth || 360;
+      const h = stage.clientHeight || 420;
+      const radius = Math.min(w, h) * (w < 460 ? 0.34 : 0.37);
+      const focal = radius * 2.5;
+
+      const sinX = Math.sin(state.rotX);
+      const cosX = Math.cos(state.rotX);
+      const sinY = Math.sin(state.rotY);
+      const cosY = Math.cos(state.rotY);
+
+      state.sphereItems.forEach(item => {
+        const x1 = item.x * cosY - item.z * sinY;
+        const z1 = item.z * cosY + item.x * sinY;
+        const y2 = item.y * cosX - z1 * sinX;
+        const z2 = z1 * cosX + item.y * sinX;
+
+        const px = x1 * radius;
+        const py = y2 * radius;
+        const pz = z2 * radius;
+
+        const scale = focal / (focal - pz);
+        const depthRatio = (z2 + 1) / 2;
+        const opacity = 0.28 + depthRatio * 0.72;
+        const zIndex = Math.round(depthRatio * 100);
+
+        item.el.style.transform = `translate(-50%, -50%) translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${(scale * 0.9).toFixed(3)})`;
+        item.el.style.opacity = opacity.toFixed(2);
+        item.el.style.zIndex = zIndex;
+      });
+    }
+
+    function startSphereLoop() {
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      function tick() {
+        if (state.mode === 'sphere' && !state.isDragging && state.sphereItems.length > 0) {
+          state.rotY += state.velY;
+          state.rotX += state.velX;
+          state.velX *= 0.94;
+          state.velY = state.velY * 0.96 + 0.0022 * 0.04;
+          renderSphereFrame();
+        }
+        state.rafId = requestAnimationFrame(tick);
+      }
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    (function setupSphereDrag() {
+      const stage = document.getElementById('sphereStage');
+      stage.addEventListener('pointerdown', (e) => {
+        state.isDragging = true;
+        state.dragMoved = 0;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+        state.velX = 0;
+        state.velY = 0;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastPointerX;
+        const dy = e.clientY - state.lastPointerY;
+        state.dragMoved += Math.abs(dx) + Math.abs(dy);
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+
+        state.rotY += dx * 0.0065;
+        state.rotX -= dy * 0.0065;
+        state.velY = dx * 0.0045;
+        state.velX = -dy * 0.0045;
+        renderSphereFrame();
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isDragging = false;
+      });
+    })();
+
+    // ============== 时光序列 ==============
+    function renderYearOptions() {
+      const select = document.getElementById('yearFilterSelect');
+      const years = Array.from(new Set(state.memories.map(m => m.yearNum).filter(y => y !== null)))
+        .sort((a, b) => a - b);
+      const hasUnknown = state.memories.some(m => m.yearNum === null);
+
+      const opts = ['<option value="all">全部年份</option>'];
+      years.forEach(y => opts.push(`<option value="${y}">${y}年</option>`));
+      if (hasUnknown) opts.push('<option value="unknown">岁月未注（无年份）</option>');
+
+      select.innerHTML = opts.join('');
+      if (!Array.from(select.options).some(o => o.value === state.yearFilter)) {
+        state.yearFilter = 'all';
+      }
+      select.value = state.yearFilter;
+    }
+
+    function renderTimeline() {
+      renderYearOptions();
+      const container = document.getElementById('timelineContainer');
+
+      let dated = state.memories.filter(m => m.yearNum !== null);
+      let undated = state.memories.filter(m => m.yearNum === null);
+
+      if (state.yearFilter === 'unknown') {
+        dated = [];
+      } else if (state.yearFilter !== 'all') {
+        const target = parseInt(state.yearFilter, 10);
+        dated = dated.filter(m => m.yearNum === target);
+        undated = [];
+      }
+
+      dated.sort((a, b) => state.sortOrder === 'asc' ? a.yearNum - b.yearNum : b.yearNum - a.yearNum);
+
+      const renderCard = (m) => `
+        <article data-id="${m.id}" class="timeline-card bg-white/95 border border-[#DCE3E1] rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(45,53,57,0.03)] hover:shadow-md transition cursor-pointer">
+          <div class="p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+            ${m.displayUrl ? `
+              <div class="sm:w-44 h-44 sm:h-32 shrink-0 rounded-xl overflow-hidden bg-[#EEF2F1]">
+                <img src="${m.displayUrl}" alt="回忆照片" class="w-full h-full object-cover" />
+              </div>
+            ` : ''}
+            <div class="flex-1 min-w-0 flex flex-col justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 text-xs mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#E6EFF4] text-[#4F6E82] font-medium">${escapeHtml(m.year || '岁月未注')}</span>
+                  <span class="text-[#7B888F]">${escapeHtml(m.author)}</span>
+                </div>
+                <p class="text-sm sm:text-base text-[#2D3539] leading-relaxed line-clamp-3">${escapeHtml(m.story || '（纯照片回忆，点击查看大图与留言）')}</p>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-[#EFF3F2] flex items-center justify-between text-xs text-[#87949B]">
+                <span>${m.createdAt}</span>
+                <span class="inline-flex items-center gap-1 text-[#6F91A8]">
+                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                  ${(m.comments || []).length} 条留言
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+
+      let html = '';
+      if (dated.length > 0) {
+        html += `
+          <div class="relative pl-5 sm:pl-7 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D2DFDA]">
+            ${dated.map(m => `
+              <div class="relative">
+                <span class="absolute -left-[18px] sm:-left-[26px] top-6 w-3 h-3 rounded-full bg-[#6F91A8] ring-4 ring-[#F3F5F4]"></span>
+                ${renderCard(m)}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (undated.length > 0) {
+        html += `
+          <div class="pt-2">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full bg-[#E7F0EC] text-[#476356] text-xs sm:text-sm font-medium">岁月未注（暂未填写年份的老照片）</span>
+            </div>
+            <div class="space-y-4">
+              ${undated.map(renderCard).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (!html) {
+        html = '<div class="py-12 text-center text-[#7B888F]">这里还没有回忆，点下方按钮添加吧。</div>';
+      }
+
+      container.innerHTML = html;
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function updateCountsAndRender(reshuffle) {
+      document.getElementById('totalCount').textContent = state.memories.length;
+      document.getElementById('photoCount').textContent = state.memories.filter(m => !!m.displayUrl).length;
+
+      const sphereBtn = document.getElementById('modeSphereBtn');
+      const timeBtn = document.getElementById('modeTimelineBtn');
+
+      if (state.mode === 'sphere') {
+        document.getElementById('sphereSection').classList.remove('hidden');
+        document.getElementById('timelineSection').classList.add('hidden');
+        sphereBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-[#6F91A8] text-white shadow-sm transition';
+        timeBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+        buildSphereNodes(!!reshuffle);
+      } else {
+        document.getElementById('sphereSection').classList.add('hidden');
+        document.getElementById('timelineSection').classList.remove('hidden');
+        timeBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-[#6F91A8] text-white shadow-sm transition';
+        sphereBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+        renderTimeline();
+      }
+
+      const ascBtn = document.getElementById('sortAscBtn');
+      const descBtn = document.getElementById('sortDescBtn');
+      if (state.sortOrder === 'asc') {
+        ascBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-medium bg-white text-[#2D3539] shadow-xs transition';
+        descBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+      } else {
+        descBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-medium bg-white text-[#2D3539] shadow-xs transition';
+        ascBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // ============== 详情与留言 ==============
+    function renderComments(m) {
+      const comments = m.comments || [];
+      document.getElementById('commentCount').textContent = comments.length;
+      const listEl = document.getElementById('commentsList');
+      if (comments.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-[#87949B] py-1">还没有留言，欢迎留下一句关于这张照片的回忆或补充。</p>';
+        return;
+      }
+      listEl.innerHTML = comments.map(c => `
+        <div class="bg-white rounded-xl px-3.5 py-2.5 border border-[#E6ECEA]">
+          <div class="flex items-center justify-between text-xs text-[#7B888F] mb-1">
+            <span class="font-medium text-[#4F6E82]">${escapeHtml(c.author)}</span>
+            <span>${c.date}</span>
+          </div>
+          <p class="text-sm text-[#2D3539] leading-relaxed">${escapeHtml(c.text)}</p>
+        </div>
+      `).join('');
+    }
+
+    function openDetail(id) {
+      const m = state.memories.find(item => item.id === id);
+      if (!m) return;
+      state.activeDetailId = id;
+
+      document.getElementById('detailYear').textContent = m.year || '岁月未注';
+      document.getElementById('detailAuthor').textContent = '上传人：' + m.author;
+      document.getElementById('detailMeta').textContent = '记录时间：' + m.createdAt;
+
+      const storyEl = document.getElementById('detailStory');
+      const emptyEl = document.getElementById('detailEmptyStory');
+      if (m.story && m.story.trim()) {
+        storyEl.textContent = m.story;
+        storyEl.classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+      } else {
+        storyEl.textContent = '';
+        storyEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+      }
+
+      const imgWrap = document.getElementById('detailImageWrap');
+      const imgEl = document.getElementById('detailImg');
+      const dlBtn = document.getElementById('downloadPhotoBtn');
+      const wxTip = document.getElementById('wechatTip');
+
+      if (m.displayUrl) {
+        imgWrap.classList.remove('hidden');
+        imgEl.src = m.displayUrl;
+        dlBtn.classList.remove('hidden');
+        dlBtn.classList.add('inline-flex');
+        wxTip.classList.remove('hidden');
+      } else {
+        imgWrap.classList.add('hidden');
+        dlBtn.classList.add('hidden');
+        dlBtn.classList.remove('inline-flex');
+        wxTip.classList.add('hidden');
+      }
+
+      const adminBar = document.getElementById('adminDetailActions');
+      if (state.role === 'admin') {
+        adminBar.classList.remove('hidden');
+        adminBar.classList.add('flex');
+      } else {
+        adminBar.classList.add('hidden');
+        adminBar.classList.remove('flex');
+      }
+
+      const savedAuthor = safeGet('ding_last_author');
+      if (savedAuthor) document.getElementById('commentAuthorInput').value = savedAuthor;
+      document.getElementById('commentTextInput').value = '';
+
+      renderComments(m);
+      document.getElementById('detailModal').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeDetail() {
+      document.getElementById('detailModal').classList.add('hidden');
+      state.activeDetailId = null;
+    }
+
+    function navigateDetail(step) {
+      if (!state.activeDetailId || state.memories.length < 2) return;
+      const idx = state.memories.findIndex(m => m.id === state.activeDetailId);
+      if (idx === -1) return;
+      const nextIdx = (idx + step + state.memories.length) % state.memories.length;
+      openDetail(state.memories[nextIdx].id);
+    }
+
+    // ============== 登录与数据加载 ==============
+    async function enterApp(passcode, role) {
+      state.passcode = passcode;
+      state.role = role;
+      safeSet('ding_auth', JSON.stringify({ passcode, role }));
+
+      document.getElementById('gateView').classList.add('hidden');
+      document.getElementById('mainView').classList.remove('hidden');
+
+      const exportBtn = document.getElementById('exportBackupBtn');
+      if (role === 'admin') {
+        exportBtn.classList.remove('hidden');
+        exportBtn.classList.add('inline-flex');
+      } else {
+        exportBtn.classList.add('hidden');
+        exportBtn.classList.remove('inline-flex');
+      }
+
+      const data = await apiFetch('/api/memories');
+      state.memories = data.memories || [];
+      updateCountsAndRender(false);
+      startSphereLoop();
+    }
+
+    function leaveToGate() {
+      state.passcode = '';
+      state.role = null;
+      state.memories = [];
+      safeRemove('ding_auth');
+      document.getElementById('mainView').classList.add('hidden');
+      document.getElementById('gateView').classList.remove('hidden');
+      document.getElementById('passcodeInput').value = '';
+      document.getElementById('passcodeError').classList.add('hidden');
+    }
+
+    // ============== 上传与表情 ==============
+    function insertAtCursor(el, text) {
+      const start = el.selectionStart || el.value.length;
+      const end = el.selectionEnd || el.value.length;
+      el.value = el.value.slice(0, start) + text + el.value.slice(end);
+      el.focus();
+      const pos = start + text.length;
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+    }
+
+    function initEmojiPicker(containerId, toggleBtnId, targetInputId) {
+      const box = document.getElementById(containerId);
+      const btn = document.getElementById(toggleBtnId);
+      const target = document.getElementById(targetInputId);
+      if (!box || !btn || !target) return;
+
+      box.innerHTML = WARM_EMOJIS.map(em =>
+        `<button type="button" data-emoji="${em}" class="emoji-btn w-8 h-8 rounded-lg hover:bg-white text-lg flex items-center justify-center transition">${em}</button>`
+      ).join('');
+
+      btn.addEventListener('click', () => {
+        box.classList.toggle('hidden');
+        box.classList.toggle('flex');
+      });
+
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('.emoji-btn');
+        if (!b) return;
+        insertAtCursor(target, b.getAttribute('data-emoji'));
+      });
+    }
+
+    function openUploadModal() {
+      document.getElementById('memoryForm').reset();
+      state.pendingPhoto = null;
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+      document.getElementById('uploadPreviewWrap').classList.add('hidden');
+      document.getElementById('storyEmojiPicker').classList.add('hidden');
+      document.getElementById('storyEmojiPicker').classList.remove('flex');
+      const savedAuthor = safeGet('ding_last_author');
+      if (savedAuthor) document.getElementById('authorInput').value = savedAuthor;
+      document.getElementById('uploadModal').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeUploadModal() {
+      document.getElementById('uploadModal').classList.add('hidden');
+    }
+
+    // ============== 事件绑定 ==============
+    document.getElementById('passcodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const val = document.getElementById('passcodeInput').value.trim();
+      const err = document.getElementById('passcodeError');
+      const errText = document.getElementById('passcodeErrorText');
+      const btn = document.getElementById('passcodeSubmitBtn');
+      if (!val) return;
+
+      btn.disabled = true;
+      btn.textContent = '验证中…';
+      err.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ passcode: val })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.role) {
+          errText.textContent = data.error || '口令不太对，请再核对一下哦';
+          err.classList.remove('hidden');
+        } else {
+          await enterApp(val, data.role);
+          showToast('欢迎来到丁家大姑娘的岁月集');
+        }
+      } catch (ex) {
+        errText.textContent = '网络有点慢，请稍后再试';
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '进入岁月集';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', leaveToGate);
+
+    document.getElementById('modeSphereBtn').addEventListener('click', () => {
+      state.mode = 'sphere';
+      updateCountsAndRender(false);
+    });
+
+    document.getElementById('modeTimelineBtn').addEventListener('click', () => {
+      state.mode = 'timeline';
+      updateCountsAndRender(false);
+    });
+
+    document.getElementById('shuffleSphereBtn').addEventListener('click', () => {
+      buildSphereNodes(true);
+      state.velY = 0.018;
+      showToast('已重新随机排列回忆球');
+    });
+
+    document.getElementById('yearFilterSelect').addEventListener('change', (e) => {
+      state.yearFilter = e.target.value;
+      renderTimeline();
+    });
+
+    document.getElementById('sortAscBtn').addEventListener('click', () => {
+      state.sortOrder = 'asc';
+      updateCountsAndRender(false);
+    });
+
+    document.getElementById('sortDescBtn').addEventListener('click', () => {
+      state.sortOrder = 'desc';
+      updateCountsAndRender(false);
+    });
+
+    document.getElementById('timelineContainer').addEventListener('click', (e) => {
+      const card = e.target.closest('.timeline-card');
+      if (card) openDetail(card.getAttribute('data-id'));
+    });
+
+    document.getElementById('prevMemoryBtn').addEventListener('click', () => navigateDetail(-1));
+    document.getElementById('nextMemoryBtn').addEventListener('click', () => navigateDetail(1));
+    document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeDetail();
+    });
+
+    document.getElementById('downloadPhotoBtn').addEventListener('click', () => {
+      const m = state.memories.find(item => item.id === state.activeDetailId);
+      if (!m) return;
+      const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+      if (isWeChat && m.originalUrl) {
+        window.open(m.originalUrl, '_blank');
+        showToast('已打开高清原图，长按图片即可保存到相册');
+        return;
+      }
+      const key = m.originalKey || m.displayKey;
+      if (!key) return;
+      const filename = `丁家大姑娘_${m.year || '岁月未注'}_${m.id}.jpg`;
+      const url = `/api/download?key=${encodeURIComponent(key)}&passcode=${encodeURIComponent(state.passcode)}&name=${encodeURIComponent(filename)}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('已开始下载高清照片');
+    });
+
+    document.getElementById('commentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const m = state.memories.find(item => item.id === state.activeDetailId);
+      if (!m) return;
+      const author = document.getElementById('commentAuthorInput').value.trim();
+      const text = document.getElementById('commentTextInput').value.trim();
+      const btn = document.getElementById('commentSubmitBtn');
+      if (!author || !text) return;
+
+      btn.disabled = true;
+      btn.textContent = '发送中…';
+      try {
+        const res = await apiFetch(`/api/memories/${encodeURIComponent(m.id)}/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ author, text })
+        });
+        safeSet('ding_last_author', author);
+        if (!m.comments) m.comments = [];
+        m.comments.push(res.comment);
+        document.getElementById('commentTextInput').value = '';
+        renderComments(m);
+        if (state.mode === 'timeline') renderTimeline();
+        showToast('留言已发布');
+      } catch (ex) {
+        showToast(ex.message || '留言发送失败');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '发送留言';
+      }
+    });
+
+    document.getElementById('openUploadBtn').addEventListener('click', openUploadModal);
+    document.getElementById('closeUploadBtn').addEventListener('click', closeUploadModal);
+    document.getElementById('cancelUploadBtn').addEventListener('click', closeUploadModal);
+    document.getElementById('uploadModal').addEventListener('click', (e) => {
+      if (e.target.id === 'uploadModal') closeUploadModal();
+    });
+
+    document.getElementById('photoFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        document.getElementById('uploadPlaceholder').classList.add('hidden');
+        document.getElementById('uploadPreviewWrap').classList.remove('hidden');
+        document.getElementById('compressionStatus').textContent = '正在处理照片…';
+        const res = await processImageFile(file);
+        state.pendingPhoto = res;
+        document.getElementById('uploadPreviewImg').src = res.previewUrl;
+        document.getElementById('compressionStatus').textContent =
+          `已就绪：展示图 ${formatKb(res.displaySizeKb)} · 高清原图 ${formatKb(res.originalSizeKb)}`;
+      } catch (err) {
+        showToast('读取照片失败，请换一张试试');
+      }
+    });
+
+    document.getElementById('memoryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const author = document.getElementById('authorInput').value.trim();
+      const year = document.getElementById('yearInput').value.trim();
+      const story = document.getElementById('storyInput').value.trim();
+      const btn = document.getElementById('submitMemoryBtn');
+      if (!author) return;
+
+      if (!state.pendingPhoto && !story) {
+        showToast('请至少选择一张照片，或写一段小故事');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '正在上传保存…';
+
+      try {
+        const fd = new FormData();
+        fd.append('author', author);
+        fd.append('year', year);
+        fd.append('story', story);
+        if (state.pendingPhoto) {
+          fd.append('displayImage', state.pendingPhoto.displayBlob, 'display.jpg');
+          fd.append('originalImage', state.pendingPhoto.originalFile, state.pendingPhoto.originalFile.name || 'original.jpg');
+        }
+
+        const res = await apiFetch('/api/memories', {
+          method: 'POST',
+          body: fd
+        });
+
+        safeSet('ding_last_author', author);
+        state.memories.unshift(res.memory);
+        closeUploadModal();
+        updateCountsAndRender(false);
+        showToast('已发布到丁家大姑娘的岁月集');
+      } catch (ex) {
+        showToast(ex.message || '上传失败，请稍后重试');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '发布到岁月集';
+      }
+    });
+
+    document.getElementById('askDeleteBtn').addEventListener('click', () => {
+      document.getElementById('deleteConfirmModal').classList.remove('hidden');
+    });
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      document.getElementById('deleteConfirmModal').classList.add('hidden');
+    });
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+      if (!state.activeDetailId) return;
+      const btn = document.getElementById('confirmDeleteBtn');
+      btn.disabled = true;
+      btn.textContent = '删除中…';
+      try {
+        await apiFetch(`/api/memories/${encodeURIComponent(state.activeDetailId)}`, {
+          method: 'DELETE'
+        });
+        state.memories = state.memories.filter(m => m.id !== state.activeDetailId);
+        document.getElementById('deleteConfirmModal').classList.add('hidden');
+        closeDetail();
+        updateCountsAndRender(false);
+        showToast('已删除该条回忆');
+      } catch (ex) {
+        showToast(ex.message || '删除失败');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '确认删除';
+      }
+    });
+
+    document.getElementById('exportBackupBtn').addEventListener('click', () => {
+      const text = state.memories.map((m, i) => {
+        const cmts = (m.comments || []).length
+          ? '\n亲友留言：\n' + m.comments.map(c => `  - ${c.author}（${c.date}）：${c.text}`).join('\n')
+          : '';
+        return `【${i + 1}】年代：${m.year || '岁月未注'}｜上传人：${m.author}（${m.createdAt}）\n故事：${m.story || '（无文字）'}${cmts}\n`;
+      }).join('\n----------------------------------------\n\n');
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `丁家大姑娘的岁月集_文字备份_${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已导出全部故事与留言备份');
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.mode === 'sphere') renderSphereFrame();
+    });
+
+    // 初始化
+    initEmojiPicker('storyEmojiPicker', 'toggleStoryEmojiBtn', 'storyInput');
+    initEmojiPicker('commentEmojiPicker', 'toggleCommentEmojiBtn', 'commentTextInput');
+    if (window.lucide) window.lucide.createIcons();
+
+    (async function autoLogin() {
+      const saved = safeGet('ding_auth');
+      if (!saved) return;
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.passcode && parsed.role) {
+          await enterApp(parsed.passcode, parsed.role);
+        }
+      } catch (e) {
+        safeRemove('ding_auth');
+      }
+    })();
+  </script>
+</body>
+</html>
