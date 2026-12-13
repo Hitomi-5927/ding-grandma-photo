@@ -166,6 +166,10 @@
             <i data-lucide="clock" class="w-4 h-4"></i>
             <span>时光序列</span>
           </button>
+          <button id="modeStoriesBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition">
+            <i data-lucide="book-open-text" class="w-4 h-4"></i>
+            <span>故事集</span>
+          </button>
         </div>
 
         <div class="flex items-center gap-3 text-xs sm:text-sm text-[#68757C]">
@@ -215,6 +219,15 @@
       </div>
 
       <div id="timelineContainer" class="space-y-6"></div>
+    </section>
+
+    <!-- 模式 C：故事集（专注文字故事阅读，含纯文字与带文字回忆） -->
+    <section id="storiesSection" class="hidden max-w-4xl mx-auto px-4 pt-2 space-y-4">
+      <div class="bg-white/85 border border-[#DCE3E1] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#68757C]">
+        <span>收录所有写下文字的小故事，按发布时间从新到旧排列</span>
+        <span id="storyCountLabel" class="font-medium text-[#4F6E82]"></span>
+      </div>
+      <div id="storiesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
     <!-- 底部悬浮上传按钮 -->
@@ -321,7 +334,7 @@
 
       <form id="memoryForm" class="overflow-y-auto p-5 space-y-4">
         <div>
-          <label class="block text-sm font-medium text-[#4F5C63] mb-1.5">选择照片（手机点此打开相册，电脑打开文件夹）</label>
+          <label class="block text-sm font-medium text-[#4F5C63] mb-1.5">选择照片（选填，不选照片也可直接写小故事）</label>
           <label for="photoFileInput" class="block cursor-pointer border-2 border-dashed border-[#CED9D6] hover:border-[#6F91A8] rounded-2xl p-4 text-center bg-[#F8FAFA] transition">
             <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
             <div id="uploadPlaceholder" class="py-3">
@@ -710,32 +723,32 @@
         </article>
       `;
 
-      let html = '';
-      if (dated.length > 0) {
-        html += `
-          <div class="relative pl-5 sm:pl-7 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D2DFDA]">
-            ${dated.map(m => `
-              <div class="relative">
-                <span class="absolute -left-[18px] sm:-left-[26px] top-6 w-3 h-3 rounded-full bg-[#6F91A8] ring-4 ring-[#F3F5F4]"></span>
-                ${renderCard(m)}
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
+      const datedHtml = dated.length > 0 ? `
+        <div class="relative pl-5 sm:pl-7 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D2DFDA]">
+          ${dated.map(m => `
+            <div class="relative">
+              <span class="absolute -left-[18px] sm:-left-[26px] top-6 w-3 h-3 rounded-full bg-[#6F91A8] ring-4 ring-[#F3F5F4]"></span>
+              ${renderCard(m)}
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
 
-      if (undated.length > 0) {
-        html += `
-          <div class="pt-2">
-            <div class="flex items-center gap-2 mb-3">
-              <span class="px-3 py-1 rounded-full bg-[#E7F0EC] text-[#476356] text-xs sm:text-sm font-medium">岁月未注（暂未填写年份的老照片）</span>
-            </div>
-            <div class="space-y-4">
-              ${undated.map(renderCard).join('')}
-            </div>
+      const undatedHtml = undated.length > 0 ? `
+        <div class="pt-1">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-[#E7F0EC] text-[#476356] text-xs sm:text-sm font-medium">岁月未注（暂未填写年份，默认归入最早时期）</span>
           </div>
-        `;
-      }
+          <div class="space-y-4">
+            ${undated.map(renderCard).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      // 未填年份默认年份最早：从早到晚排在最前，从晚到早排在最后
+      const html = state.sortOrder === 'asc'
+        ? (undatedHtml + datedHtml)
+        : (datedHtml + undatedHtml);
 
       if (!html) {
         html = '<div class="py-12 text-center text-[#7B888F]">这里还没有回忆，点下方按钮添加吧。</div>';
@@ -745,25 +758,73 @@
       if (window.lucide) window.lucide.createIcons();
     }
 
+    function renderStories() {
+      const container = document.getElementById('storiesContainer');
+      const stories = state.memories.filter(m => m.story && m.story.trim().length > 0);
+      document.getElementById('storyCountLabel').textContent = `共 ${stories.length} 篇`;
+
+      if (stories.length === 0) {
+        container.innerHTML = '<div class="md:col-span-2 py-12 text-center text-[#7B888F]">还没有文字小故事，点下方按钮写下第一篇吧。</div>';
+        return;
+      }
+
+      container.innerHTML = stories.map((m, idx) => {
+        const theme = TEXT_CARD_THEMES[idx % TEXT_CARD_THEMES.length];
+        return `
+          <article data-id="${m.id}" class="story-card bg-white/95 border border-[#DCE3E1] rounded-2xl p-5 shadow-[0_2px_10px_rgba(45,53,57,0.03)] hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 text-xs mb-3">
+                <div class="flex items-center gap-2">
+                  <span style="background:${theme.bg}; color:${theme.text};" class="px-2.5 py-0.5 rounded-full font-medium">${escapeHtml(m.year || '岁月未注')}</span>
+                  <span class="text-[#68757C]">${escapeHtml(m.author)}</span>
+                </div>
+                ${m.displayUrl ? '<span class="text-[11px] text-[#7E9F90] inline-flex items-center gap-1"><i data-lucide="image" class="w-3 h-3"></i>含照片</span>' : '<span class="text-[11px] text-[#87949B]">纯文字</span>'}
+              </div>
+              <p class="text-sm sm:text-base text-[#2D3539] leading-relaxed whitespace-pre-line line-clamp-5">${escapeHtml(m.story)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#EFF3F2] flex items-center justify-between text-xs text-[#87949B]">
+              <span>${m.createdAt}</span>
+              <span class="inline-flex items-center gap-1 text-[#6F91A8]">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                ${(m.comments || []).length} 条留言
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
     function updateCountsAndRender(reshuffle) {
       document.getElementById('totalCount').textContent = state.memories.length;
       document.getElementById('photoCount').textContent = state.memories.filter(m => !!m.displayUrl).length;
 
       const sphereBtn = document.getElementById('modeSphereBtn');
       const timeBtn = document.getElementById('modeTimelineBtn');
+      const storiesBtn = document.getElementById('modeStoriesBtn');
+      const activeCls = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-[#6F91A8] text-white shadow-sm transition';
+      const idleCls = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+
+      document.getElementById('sphereSection').classList.add('hidden');
+      document.getElementById('timelineSection').classList.add('hidden');
+      document.getElementById('storiesSection').classList.add('hidden');
+      sphereBtn.className = idleCls;
+      timeBtn.className = idleCls;
+      storiesBtn.className = idleCls;
 
       if (state.mode === 'sphere') {
         document.getElementById('sphereSection').classList.remove('hidden');
-        document.getElementById('timelineSection').classList.add('hidden');
-        sphereBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-[#6F91A8] text-white shadow-sm transition';
-        timeBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+        sphereBtn.className = activeCls;
         buildSphereNodes(!!reshuffle);
-      } else {
-        document.getElementById('sphereSection').classList.add('hidden');
+      } else if (state.mode === 'timeline') {
         document.getElementById('timelineSection').classList.remove('hidden');
-        timeBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-[#6F91A8] text-white shadow-sm transition';
-        sphereBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-[#68757C] hover:text-[#2D3539] transition';
+        timeBtn.className = activeCls;
         renderTimeline();
+      } else {
+        document.getElementById('storiesSection').classList.remove('hidden');
+        storiesBtn.className = activeCls;
+        renderStories();
       }
 
       const ascBtn = document.getElementById('sortAscBtn');
@@ -1001,6 +1062,11 @@
       updateCountsAndRender(false);
     });
 
+    document.getElementById('modeStoriesBtn').addEventListener('click', () => {
+      state.mode = 'stories';
+      updateCountsAndRender(false);
+    });
+
     document.getElementById('shuffleSphereBtn').addEventListener('click', () => {
       buildSphereNodes(true);
       state.velY = 0.018;
@@ -1024,6 +1090,11 @@
 
     document.getElementById('timelineContainer').addEventListener('click', (e) => {
       const card = e.target.closest('.timeline-card');
+      if (card) openDetail(card.getAttribute('data-id'));
+    });
+
+    document.getElementById('storiesContainer').addEventListener('click', (e) => {
+      const card = e.target.closest('.story-card');
       if (card) openDetail(card.getAttribute('data-id'));
     });
 
@@ -1079,6 +1150,7 @@
         document.getElementById('commentTextInput').value = '';
         renderComments(m);
         if (state.mode === 'timeline') renderTimeline();
+        if (state.mode === 'stories') renderStories();
         showToast('留言已发布');
       } catch (ex) {
         showToast(ex.message || '留言发送失败');
