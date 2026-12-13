@@ -160,6 +160,68 @@ async function handleCreateMemory(request, env) {
   return Response.json({ memory: item }, { status: 201 });
 }
 
+async function handleUpdateMemory(request, env, id) {
+  if (getRoleFromHeader(request, env) !== 'admin') {
+    return Response.json({ error: '仅管理员可编辑回忆' }, { status: 403 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return Response.json({ error: '请求格式错误' }, { status: 400 });
+  }
+
+  const author = String(body?.author || '').trim();
+  const yearLabel = String(body?.year || '').trim();
+  const story = String(body?.story || '').trim();
+  if (!author) {
+    return Response.json({ error: '上传者姓名不能为空' }, { status: 400 });
+  }
+
+  const existing = await env.DB.prepare(
+    'SELECT id, display_key, original_key, created_at FROM memories WHERE id = ?'
+  ).bind(id).first();
+
+  if (!existing) {
+    return Response.json({ error: '回忆不存在' }, { status: 404 });
+  }
+
+  const yearNum = extractYearNum(yearLabel);
+
+  await env.DB.prepare(
+    'UPDATE memories SET author = ?, year_label = ?, year_num = ?, story = ? WHERE id = ?'
+  ).bind(author, yearLabel, yearNum, story, id).run();
+
+  const { results: comments } = await env.DB.prepare(
+    'SELECT id, author, content, created_at FROM comments WHERE memory_id = ? ORDER BY rowid ASC'
+  ).bind(id).all();
+
+  const formattedComments = (comments || []).map(c => ({
+    id: c.id,
+    author: c.author,
+    text: c.content,
+    date: c.created_at
+  }));
+
+  const updated = formatMemoryRow(
+    {
+      id: existing.id,
+      author,
+      year_label: yearLabel,
+      year_num: yearNum,
+      story,
+      display_key: existing.display_key,
+      original_key: existing.original_key,
+      created_at: existing.created_at
+    },
+    formattedComments,
+    env.IMAGE_BASE_URL || ''
+  );
+
+  return Response.json({ memory: updated });
+}
+
 async function handleDeleteMemory(request, env, id) {
   if (getRoleFromHeader(request, env) !== 'admin') {
     return Response.json({ error: '仅管理员可删除回忆' }, { status: 403 });
@@ -214,6 +276,50 @@ async function handleCreateComment(request, env, memoryId) {
   }, { status: 201 });
 }
 
+async function handleUpdateComment(request, env, commentId) {
+  if (getRoleFromHeader(request, env) !== 'admin') {
+    return Response.json({ error: '仅管理员可编辑留言' }, { status: 403 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return Response.json({ error: '请求格式错误' }, { status: 400 });
+  }
+
+  const author = String(body?.author || '').trim();
+  const content = String(body?.text || '').trim();
+  if (!author || !content) {
+    return Response.json({ error: '留言者姓名和内容不能为空' }, { status: 400 });
+  }
+
+  const existing = await env.DB.prepare(
+    'SELECT id, created_at FROM comments WHERE id = ?'
+  ).bind(commentId).first();
+
+  if (!existing) {
+    return Response.json({ error: '留言不存在' }, { status: 404 });
+  }
+
+  await env.DB.prepare(
+    'UPDATE comments SET author = ?, content = ? WHERE id = ?'
+  ).bind(author, content, commentId).run();
+
+  return Response.json({
+    comment: { id: existing.id, author, text: content, date: existing.created_at }
+  });
+}
+
+async function handleDeleteComment(request, env, commentId) {
+  if (getRoleFromHeader(request, env) !== 'admin') {
+    return Response.json({ error: '仅管理员可删除留言' }, { status: 403 });
+  }
+
+  await env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(commentId).run();
+  return Response.json({ ok: true });
+}
+
 async function handleDownload(request, env) {
   const url = new URL(request.url);
   const key = (url.searchParams.get('key') || '').trim();
@@ -258,14 +364,25 @@ export default {
       return handleDownload(request, env);
     }
 
-    const commentMatch = path.match(/^\/api\/memories\/([^/]+)\/comments$/);
-    if (commentMatch && method === 'POST') {
-      return handleCreateComment(request, env, decodeURIComponent(commentMatch[1]));
+    const commentCreateMatch = path.match(/^\/api\/memories\/([^/]+)\/comments$/);
+    if (commentCreateMatch && method === 'POST') {
+      return handleCreateComment(request, env, decodeURIComponent(commentCreateMatch[1]));
     }
 
-    const deleteMatch = path.match(/^\/api\/memories\/([^/]+)$/);
-    if (deleteMatch && method === 'DELETE') {
-      return handleDeleteMemory(request, env, decodeURIComponent(deleteMatch[1]));
+    const commentItemMatch = path.match(/^\/api\/comments\/([^/]+)$/);
+    if (commentItemMatch && method === 'PUT') {
+      return handleUpdateComment(request, env, decodeURIComponent(commentItemMatch[1]));
+    }
+    if (commentItemMatch && method === 'DELETE') {
+      return handleDeleteComment(request, env, decodeURIComponent(commentItemMatch[1]));
+    }
+
+    const memoryItemMatch = path.match(/^\/api\/memories\/([^/]+)$/);
+    if (memoryItemMatch && method === 'PUT') {
+      return handleUpdateMemory(request, env, decodeURIComponent(memoryItemMatch[1]));
+    }
+    if (memoryItemMatch && method === 'DELETE') {
+      return handleDeleteMemory(request, env, decodeURIComponent(memoryItemMatch[1]));
     }
 
     if (env.ASSETS) {
