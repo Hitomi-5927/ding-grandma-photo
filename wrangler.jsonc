@@ -1,9 +1,26 @@
 {
-  "name": "ding-grandma-memorial",
+  "name": "ding-grandma-photo",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  }
+  },
+  "vars": {
+    "IMAGE_BASE_URL": "https://img.dingcuizhen.cn"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "memorial-db",
+      "database_id": "d6e84bef-d7e4-46a7-9129-9020e7d78122"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "memorial-photos"
+    }
+  ]
 }
